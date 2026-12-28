@@ -1,0 +1,39 @@
+name: ustp-jasaan-ems
+
+services:
+  web:
+    build: .
+    ports:
+      - "8000:80"
+    environment:
+      EMS_DB_HOST: db
+      EMS_DB_PORT: "3306"
+      EMS_DB_NAME: eventmanagement2
+      EMS_DB_USER: ems
+      EMS_DB_PASSWORD: ${EMS_DB_PASSWORD:-ems_password}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: eventmanagement2
+      MYSQL_USER: ems
+      MYSQL_PASSWORD: ${EMS_DB_PASSWORD:-ems_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      TZ: Asia/Manila
+    volumes:
+      - db_data:/var/lib/mysql
+      # Only the schema file: the other .sql files delete data
+      - ./database/eventmanagement2.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  db_data:
